@@ -115,3 +115,72 @@ TEST(YogaTest, margin_horizontal_and_vertical_overrides_all) {
     }
   }
 }
+
+TEST(YogaTest, computed_auto_margin_reports_resolved_space) {
+  auto makeRow = [](bool startAuto, bool endAuto, bool topAuto) {
+    YGNodeRef root = YGNodeNew();
+    YGNodeStyleSetWidth(root, 300);
+    YGNodeStyleSetHeight(root, 100);
+    YGNodeStyleSetFlexDirection(root, YGFlexDirectionRow);
+
+    YGNodeRef item = YGNodeNew();
+    YGNodeStyleSetWidth(item, 50);
+    YGNodeStyleSetHeight(item, 20);
+    if (startAuto) {
+      YGNodeStyleSetMarginAuto(item, YGEdgeLeft);
+    }
+    if (endAuto) {
+      YGNodeStyleSetMarginAuto(item, YGEdgeRight);
+    }
+    if (topAuto) {
+      YGNodeStyleSetMarginAuto(item, YGEdgeTop);
+    }
+    YGNodeInsertChild(root, item, 0);
+
+    YGNodeRef sibling = YGNodeNew();
+    YGNodeStyleSetWidth(sibling, 50);
+    YGNodeStyleSetHeight(sibling, 20);
+    YGNodeInsertChild(root, sibling, 1);
+
+    return root;
+  };
+
+  {
+    YGNodeRef root = makeRow(true, false, false);
+    YGNodeRef item = YGNodeGetChild(root, 0);
+    YGNodeCalculateLayout(root, 300, 100, YGDirectionLTR);
+    EXPECT_FLOAT_EQ(200, YGNodeLayoutGetLeft(item));
+    EXPECT_FLOAT_EQ(200, YGNodeLayoutGetMargin(item, YGEdgeLeft));
+    EXPECT_FLOAT_EQ(0, YGNodeLayoutGetMargin(item, YGEdgeRight));
+    YGNodeFreeRecursive(root);
+  }
+
+  {
+    YGNodeRef root = makeRow(true, true, false);
+    YGNodeRef item = YGNodeGetChild(root, 0);
+    YGNodeCalculateLayout(root, 300, 100, YGDirectionLTR);
+    EXPECT_FLOAT_EQ(100, YGNodeLayoutGetLeft(item));
+    EXPECT_FLOAT_EQ(100, YGNodeLayoutGetMargin(item, YGEdgeLeft));
+    EXPECT_FLOAT_EQ(100, YGNodeLayoutGetMargin(item, YGEdgeRight));
+    YGNodeFreeRecursive(root);
+  }
+
+  {
+    YGNodeRef root = makeRow(false, false, true);
+    YGNodeRef item = YGNodeGetChild(root, 0);
+    YGNodeCalculateLayout(root, 300, 100, YGDirectionLTR);
+    EXPECT_FLOAT_EQ(80, YGNodeLayoutGetTop(item));
+    EXPECT_FLOAT_EQ(80, YGNodeLayoutGetMargin(item, YGEdgeTop));
+    EXPECT_FLOAT_EQ(0, YGNodeLayoutGetMargin(item, YGEdgeBottom));
+    YGNodeFreeRecursive(root);
+  }
+
+  {
+    YGNodeRef root = makeRow(true, false, false);
+    YGNodeRef item = YGNodeGetChild(root, 0);
+    YGNodeCalculateLayout(root, 300, 100, YGDirectionRTL);
+    EXPECT_FLOAT_EQ(200, YGNodeLayoutGetMargin(item, YGEdgeLeft));
+    EXPECT_FLOAT_EQ(0, YGNodeLayoutGetMargin(item, YGEdgeRight));
+    YGNodeFreeRecursive(root);
+  }
+}

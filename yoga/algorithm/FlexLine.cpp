@@ -293,6 +293,14 @@ void alignFlexLines(
                     child->dimensionWithMargin(crossAxis, availableInnerWidth));
             const float offset =
                 autoStart ? (autoEnd ? freeSpace / 2 : freeSpace) : 0.0f;
+            if (autoStart) {
+              child->setLayoutMargin(offset, flexStartEdge(crossAxis));
+            }
+            if (autoEnd) {
+              child->setLayoutMargin(
+                  autoStart ? freeSpace / 2 : freeSpace,
+                  flexEndEdge(crossAxis));
+            }
             child->setLayoutPosition(
                 lineStart + marginStart + offset, flexStartEdge(crossAxis));
             continue;

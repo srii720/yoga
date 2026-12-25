@@ -1613,8 +1613,12 @@ static void justifyMainAxis(
     const LayoutResults& childLayout = child->getLayout();
     if (child->style().flexStartMarginIsAuto(mainAxis, direction) &&
         flexLine.layout.remainingFreeSpace > 0.0f) {
-      flexLine.layout.mainDim += flexLine.layout.remainingFreeSpace /
+      const float autoMargin = flexLine.layout.remainingFreeSpace /
           static_cast<float>(flexLine.numberOfAutoMargins);
+      flexLine.layout.mainDim += autoMargin;
+      if (performLayout) {
+        child->setLayoutMargin(autoMargin, flexStartEdge(mainAxis));
+      }
     }
 
     if (performLayout) {
@@ -1630,8 +1634,12 @@ static void justifyMainAxis(
 
     if (child->style().flexEndMarginIsAuto(mainAxis, direction) &&
         flexLine.layout.remainingFreeSpace > 0.0f) {
-      flexLine.layout.mainDim += flexLine.layout.remainingFreeSpace /
+      const float autoMargin = flexLine.layout.remainingFreeSpace /
           static_cast<float>(flexLine.numberOfAutoMargins);
+      flexLine.layout.mainDim += autoMargin;
+      if (performLayout) {
+        child->setLayoutMargin(autoMargin, flexEndEdge(mainAxis));
+      }
     }
     bool canSkipFlex =
         !performLayout && sizingModeCrossDim == SizingMode::StretchFit;
@@ -2605,12 +2613,27 @@ std::optional<float> calculateLayoutImpl(
 
           if (child->style().flexStartMarginIsAuto(crossAxis, direction) &&
               child->style().flexEndMarginIsAuto(crossAxis, direction)) {
-            leadingCrossDim += yoga::maxOrDefined(0.0f, remainingCrossDim / 2);
+            const float autoMargin =
+                yoga::maxOrDefined(0.0f, remainingCrossDim / 2);
+            leadingCrossDim += autoMargin;
+            if (performLayout) {
+              child->setLayoutMargin(autoMargin, flexStartEdge(crossAxis));
+              child->setLayoutMargin(autoMargin, flexEndEdge(crossAxis));
+            }
           } else if (child->style().flexEndMarginIsAuto(crossAxis, direction)) {
-            // No-Op
+            if (performLayout) {
+              child->setLayoutMargin(
+                  yoga::maxOrDefined(0.0f, remainingCrossDim),
+                  flexEndEdge(crossAxis));
+            }
           } else if (child->style().flexStartMarginIsAuto(
                          crossAxis, direction)) {
-            leadingCrossDim += yoga::maxOrDefined(0.0f, remainingCrossDim);
+            const float autoMargin =
+                yoga::maxOrDefined(0.0f, remainingCrossDim);
+            leadingCrossDim += autoMargin;
+            if (performLayout) {
+              child->setLayoutMargin(autoMargin, flexStartEdge(crossAxis));
+            }
           } else if (alignItem == Align::FlexStart) {
             // No-Op
           } else if (alignItem == Align::Center) {
