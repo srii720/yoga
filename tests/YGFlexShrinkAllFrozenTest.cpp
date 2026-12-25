@@ -286,3 +286,34 @@ TEST(YGFlexShrinkAllFrozen, shrinking_line_keeps_first_pass_free_space) {
   YGNodeFreeRecursive(root);
   YGConfigFree(config);
 }
+
+// https://github.com/react/yoga/issues/2076
+// Under FMA contraction, 90 + (-80 / -90) * -90 rounds to 9.99999905 instead of
+// 10, so the first pass freezes the item and leaves remainingFreeSpace at 0.
+TEST(YGFlexShrinkAllFrozen, item_shrinking_exactly_to_min_width) {
+  for (bool withoutErrata : kWithoutErrata) {
+    YGConfigRef config = newConfig(withoutErrata);
+    YGNodeRef row = YGNodeNewWithConfig(config);
+    YGNodeStyleSetFlexDirection(row, YGFlexDirectionRow);
+    YGNodeStyleSetWidth(row, 20.0f);
+    YGNodeStyleSetHeight(row, 10.0f);
+
+    YGNodeRef item = YGNodeNewWithConfig(config);
+    YGNodeStyleSetFlexBasis(item, 90.0f);
+    YGNodeStyleSetFlexShrink(item, 1.0f);
+    YGNodeStyleSetMinWidth(item, 10.0f);
+    YGNodeInsertChild(row, item, 0);
+
+    YGNodeRef sibling = YGNodeNewWithConfig(config);
+    YGNodeStyleSetWidth(sibling, 10.0f);
+    YGNodeInsertChild(row, sibling, 1);
+
+    YGNodeCalculateLayout(row, YGUndefined, YGUndefined, YGDirectionLTR);
+
+    EXPECT_FLOAT_EQ(10.0f, YGNodeLayoutGetWidth(item))
+        << "withoutErrata " << withoutErrata;
+
+    YGNodeFreeRecursive(row);
+    YGConfigFree(config);
+  }
+}

@@ -1206,8 +1206,11 @@ static float distributeFreeSpaceFirstPass(
           (skipsEmptyShrinkTotal && totalFlexShrinkScaledFactors == 0)) {
         return std::nullopt;
       }
-      const float baseMainSize = childFlexBasis +
-          freeSpace / totalFlexShrinkScaledFactors * flexShrinkScaledFactor;
+      const float baseMainSize =
+          flexShrinkScaledFactor == totalFlexShrinkScaledFactors
+          ? childFlexBasis + freeSpace
+          : childFlexBasis +
+              freeSpace / totalFlexShrinkScaledFactors * flexShrinkScaledFactor;
       return FlexedSizes{
           childFlexBasis,
           baseMainSize,
