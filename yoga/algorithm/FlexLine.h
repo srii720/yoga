@@ -7,14 +7,82 @@
 
 #pragma once
 
-#include <vector>
-
 #include <yoga/Yoga.h>
 #include <yoga/algorithm/OrderedChildren.h>
 #include <yoga/event/event.h>
 #include <yoga/node/Node.h>
 
 namespace facebook::yoga {
+
+// Non-allocating view over the in-flow children on a single flex line, backed
+// by the container's OrderedChildren span.
+class FlexLineItems {
+ public:
+  class Iterator {
+   public:
+    Iterator(OrderedChildren::Iterator current, OrderedChildren::Iterator end)
+        : current_(current), end_(end) {}
+
+    yoga::Node* operator*() const {
+      return *current_;
+    }
+
+    Iterator& operator++() {
+      ++current_;
+      while (current_ != end_ && isSkipped(*current_)) {
+        ++current_;
+      }
+      return *this;
+    }
+
+    bool operator==(const Iterator& other) const {
+      return current_ == other.current_;
+    }
+
+   private:
+    OrderedChildren::Iterator current_;
+    OrderedChildren::Iterator end_;
+  };
+
+  FlexLineItems() = default;
+  FlexLineItems(
+      OrderedChildren::Iterator begin,
+      OrderedChildren::Iterator end,
+      size_t size,
+      yoga::Node* back)
+      : begin_(begin), end_(end), size_(size), back_(back) {}
+
+  Iterator begin() const {
+    return {begin_, end_};
+  }
+
+  Iterator end() const {
+    return {end_, end_};
+  }
+
+  size_t size() const {
+    return size_;
+  }
+
+  bool empty() const {
+    return size_ == 0;
+  }
+
+  yoga::Node* back() const {
+    return back_;
+  }
+
+ private:
+  static bool isSkipped(const yoga::Node* child) {
+    return child->style().display() == Display::None ||
+        child->style().positionType() == PositionType::Absolute;
+  }
+
+  OrderedChildren::Iterator begin_{};
+  OrderedChildren::Iterator end_{};
+  size_t size_{0};
+  yoga::Node* back_{nullptr};
+};
 
 // Whether the items of a line grow or shrink to fill it, which the sizes they
 // would have without flexing decide (css-flexbox-1 §9.7, step 1).
@@ -47,10 +115,9 @@ struct FlexLineRunningLayout {
 };
 
 struct FlexLine {
-  // List of children which are part of the line flow. This means they are not
-  // positioned absolutely, or with `display: "none"`, and do not overflow the
-  // available dimensions.
-  const std::vector<yoga::Node*> itemsInFlow{};
+  // Children which are part of the line flow: not positioned absolutely or
+  // `display: none`, and fitting within the available main-axis size.
+  const FlexLineItems itemsInFlow{};
 
   // Accumulation of the dimensions and margin of all the children on the
   // current line. This will be used in order to either set the dimensions of

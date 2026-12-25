@@ -28,14 +28,15 @@ FlexLine calculateFlexLine(
     OrderedChildren::Iterator& iterator,
     const OrderedChildren::Iterator childrenEnd,
     const size_t lineCount) {
-  std::vector<yoga::Node*> itemsInFlow;
-  itemsInFlow.reserve(node->getChildCount());
+  OrderedChildren::Iterator firstItemIterator = childrenEnd;
+  yoga::Node* firstElementInLine = nullptr;
+  yoga::Node* lastElementInLine = nullptr;
+  size_t itemCount = 0;
 
   float sizeConsumed = 0.0f;
   float totalFlexGrowFactors = 0.0f;
   float totalFlexShrinkScaledFactors = 0.0f;
   size_t numberOfAutoMargins = 0;
-  yoga::Node* firstElementInLine = nullptr;
 
   float sizeConsumedIncludingMinConstraint = 0;
   const Direction direction = node->resolveDirection(ownerDirection);
@@ -55,6 +56,7 @@ FlexLine calculateFlexLine(
 
     if (firstElementInLine == nullptr) {
       firstElementInLine = child;
+      firstItemIterator = iterator;
     }
 
     if (child->style().flexStartMarginIsAuto(mainAxis, ownerDirection)) {
@@ -99,7 +101,7 @@ FlexLine calculateFlexLine(
     // container sized for one line with its items laid out on two.
     if (requiredMainDim > availableInnerMainDim &&
         !yoga::inexactEquals(requiredMainDim, availableInnerMainDim) &&
-        isNodeFlexWrap && !itemsInFlow.empty()) {
+        isNodeFlexWrap && itemCount > 0) {
       break;
     }
 
@@ -117,7 +119,8 @@ FlexLine calculateFlexLine(
           child->getLayout().computedFlexBasis.unwrap();
     }
 
-    itemsInFlow.push_back(child);
+    lastElementInLine = child;
+    itemCount++;
   }
 
   // The total flex factor needs to be floored to 1.
@@ -131,7 +134,12 @@ FlexLine calculateFlexLine(
   }
 
   return FlexLine{
-      .itemsInFlow = std::move(itemsInFlow),
+      .itemsInFlow =
+          FlexLineItems{
+              itemCount > 0 ? firstItemIterator : iterator,
+              iterator,
+              itemCount,
+              lastElementInLine},
       .sizeConsumed = sizeConsumed,
       .numberOfAutoMargins = numberOfAutoMargins,
       .layout = FlexLineRunningLayout{
