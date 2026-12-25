@@ -1078,3 +1078,41 @@ TEST(
   YGNodeFreeRecursive(column);
   YGConfigFree(config);
 }
+
+TEST(YogaTest, column_item_with_overflowing_aspect_ratio_does_not_collapse) {
+  const auto run = [](YGErrata errata, float psf, bool withEdges) {
+    YGConfigRef config = YGConfigNew();
+    YGConfigSetErrata(config, errata);
+    YGConfigSetPointScaleFactor(config, psf);
+
+    YGNodeRef root = YGNodeNewWithConfig(config);
+    YGNodeStyleSetFlexDirection(root, YGFlexDirectionColumn);
+
+    YGNodeRef item = YGNodeNewWithConfig(config);
+    YGNodeStyleSetWidth(item, 100);
+    YGNodeStyleSetAspectRatio(item, 1e-37f);
+    if (withEdges) {
+      YGNodeStyleSetPadding(item, YGEdgeAll, 5);
+      YGNodeStyleSetBorder(item, YGEdgeAll, 5);
+    }
+    YGNodeInsertChild(root, item, 0);
+
+    YGNodeCalculateLayout(root, 750, 1334, YGDirectionLTR);
+    if (errata == YGErrataNone) {
+      EXPECT_FLOAT_EQ(100, YGNodeLayoutGetWidth(item));
+    } else {
+      EXPECT_GT(YGNodeLayoutGetWidth(item), 100);
+    }
+    if (psf == 0) {
+      EXPECT_GT(YGNodeLayoutGetHeight(item), 100);
+    }
+
+    YGNodeFreeRecursive(root);
+    YGConfigFree(config);
+  };
+
+  run(YGErrataNone, 0, false);
+  run(YGErrataNone, 0, true);
+  run(YGErrataNone, 1, false);
+  run(YGErrataClassic, 0, true);
+}

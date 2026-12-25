@@ -908,8 +908,9 @@ static float distributeFreeSpaceSecondPass(
         flexLine.layout.remainingFreeSpace < 0) {
       flexShrinkScaledFactor =
           -currentLineChild->resolveFlexShrink() * childFlexBasis;
-      // Is this child able to shrink?
-      if (flexShrinkScaledFactor != 0) {
+      // Is this child able to shrink? Guard against 0 * inf producing NaN.
+      if (yoga::isDefined(flexShrinkScaledFactor) &&
+          flexShrinkScaledFactor != 0) {
         float childSize = YGUndefined;
 
         // Use a relative epsilon guard instead of exact equality: after the
@@ -968,7 +969,9 @@ static float distributeFreeSpaceSecondPass(
       }
     }
 
-    deltaFreeSpace += updatedMainSize - childFlexBasis;
+    if (updatedMainSize != childFlexBasis) {
+      deltaFreeSpace += updatedMainSize - childFlexBasis;
+    }
 
     const float marginMain = currentLineChild->style().computeMarginForAxis(
         mainAxis, availableInnerWidth);
