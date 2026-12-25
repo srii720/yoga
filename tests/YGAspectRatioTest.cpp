@@ -1078,3 +1078,54 @@ TEST(
   YGNodeFreeRecursive(column);
   YGConfigFree(config);
 }
+
+TEST(YogaTest, aspect_ratio_respects_cross_size_min_max) {
+  // Column: maxWidth caps width before transferring through aspectRatio (#677).
+  {
+    YGNodeRef root = YGNodeNew();
+    YGNodeRef child = YGNodeNew();
+    YGNodeStyleSetWidth(child, 400);
+    YGNodeStyleSetMaxWidth(child, 100);
+    YGNodeStyleSetAspectRatio(child, 2);
+    YGNodeInsertChild(root, child, 0);
+
+    YGNodeCalculateLayout(root, YGUndefined, YGUndefined, YGDirectionLTR);
+    EXPECT_FLOAT_EQ(100, YGNodeLayoutGetWidth(child));
+    EXPECT_FLOAT_EQ(50, YGNodeLayoutGetHeight(child));
+
+    YGNodeFreeRecursive(root);
+  }
+
+  // Column: minWidth floors width before transferring through aspectRatio.
+  {
+    YGNodeRef root = YGNodeNew();
+    YGNodeRef child = YGNodeNew();
+    YGNodeStyleSetWidth(child, 50);
+    YGNodeStyleSetMinWidth(child, 100);
+    YGNodeStyleSetAspectRatio(child, 2);
+    YGNodeInsertChild(root, child, 0);
+
+    YGNodeCalculateLayout(root, YGUndefined, YGUndefined, YGDirectionLTR);
+    EXPECT_FLOAT_EQ(100, YGNodeLayoutGetWidth(child));
+    EXPECT_FLOAT_EQ(50, YGNodeLayoutGetHeight(child));
+
+    YGNodeFreeRecursive(root);
+  }
+
+  // Row: maxHeight caps height before transferring through aspectRatio.
+  {
+    YGNodeRef root = YGNodeNew();
+    YGNodeStyleSetFlexDirection(root, YGFlexDirectionRow);
+    YGNodeRef child = YGNodeNew();
+    YGNodeStyleSetHeight(child, 400);
+    YGNodeStyleSetMaxHeight(child, 100);
+    YGNodeStyleSetAspectRatio(child, 2);
+    YGNodeInsertChild(root, child, 0);
+
+    YGNodeCalculateLayout(root, YGUndefined, YGUndefined, YGDirectionLTR);
+    EXPECT_FLOAT_EQ(200, YGNodeLayoutGetWidth(child));
+    EXPECT_FLOAT_EQ(100, YGNodeLayoutGetHeight(child));
+
+    YGNodeFreeRecursive(root);
+  }
+}

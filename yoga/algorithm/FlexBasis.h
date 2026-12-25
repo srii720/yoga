@@ -601,7 +601,14 @@ inline bool computeFlexBasisForChild(
                                                      ownerWidth,
                                                      ownerWidth)
                                                          : marginColumn +
-                  (childWidth - marginRow) / aspectRatio.unwrap();
+                  boundAxis(
+                      child,
+                      FlexDirection::Row,
+                      direction,
+                      childWidth - marginRow,
+                      ownerWidth,
+                      ownerWidth) /
+                      aspectRatio.unwrap();
           childHeightSizingMode = SizingMode::StretchFit;
         } else if (
             isMainAxisRow && childHeightSizingMode == SizingMode::StretchFit) {
@@ -613,7 +620,14 @@ inline bool computeFlexBasisForChild(
                                                      ownerHeight,
                                                      ownerWidth)
                                                         : marginRow +
-                  (childHeight - marginColumn) * aspectRatio.unwrap();
+                  boundAxis(
+                      child,
+                      FlexDirection::Column,
+                      direction,
+                      childHeight - marginColumn,
+                      ownerHeight,
+                      ownerWidth) *
+                      aspectRatio.unwrap();
           childWidthSizingMode = SizingMode::StretchFit;
         }
       }
