@@ -121,7 +121,7 @@ TEST_F(
       SizingMode::StretchFit,
       /*availableHeight=*/60.0f,
       SizingMode::FitContent,
-      /*lastAvailableWidth=*/90.0f,
+      /*lastAvailableWidth=*/100.0f,
       SizingMode::StretchFit,
       /*lastAvailableHeight=*/60.0f,
       /*lastComputedWidth=*/90.0f,
@@ -242,6 +242,74 @@ TEST_F(CacheTest, pixelGridRoundingMakesSubPixelSpecsEquivalent) {
       config_);
 
   EXPECT_TRUE(canUse);
+}
+
+TEST_F(CacheTest, overflowedFitContentIsNotReusedForStretchFit) {
+  // A previous FitContent measurement of 56 under a 14.95 limit overflowed its
+  // constraint, so a later exact request for 56 must remeasure instead of
+  // keeping the height computed while wrapped for 14.95.
+  EXPECT_FALSE(canUseCachedMeasurement(
+      SizingMode::StretchFit,
+      /*availableWidth=*/56.0f,
+      SizingMode::StretchFit,
+      /*availableHeight=*/346.0f,
+      SizingMode::FitContent,
+      /*lastAvailableWidth=*/14.95f,
+      SizingMode::StretchFit,
+      /*lastAvailableHeight=*/346.0f,
+      /*lastComputedWidth=*/56.0f,
+      /*lastComputedHeight=*/30.0f,
+      0.0f,
+      0.0f,
+      config_));
+
+  // End-to-end repro from #2084.
+  auto measureText = [](YGNodeConstRef,
+                        float width,
+                        YGMeasureMode widthMode,
+                        float,
+                        YGMeasureMode) {
+    const float words[] = {21.0f, 23.0f, 56.0f};
+    if (widthMode == YGMeasureModeUndefined) {
+      return YGSize{102.0f, 10.0f};
+    }
+    float lineW = 0.0f;
+    float maxLine = 0.0f;
+    int lines = 1;
+    for (float word : words) {
+      if (lineW == 0.0f) {
+        lineW = word;
+      } else if (lineW + 2.0f + word <= width) {
+        lineW += 2.0f + word;
+      } else {
+        maxLine = std::max(maxLine, lineW);
+        lineW = word;
+        lines++;
+      }
+    }
+    maxLine = std::max(maxLine, lineW);
+    return YGSize{maxLine, static_cast<float>(lines) * 10.0f};
+  };
+
+  YGNodeRef root = YGNodeNewWithConfig(config_);
+  YGNodeRef row = YGNodeNewWithConfig(config_);
+  YGNodeStyleSetFlexDirection(row, YGFlexDirectionRow);
+  YGNodeStyleSetWidthPercent(row, 23.0f);
+  YGNodeInsertChild(root, row, 0);
+
+  YGNodeRef text = YGNodeNewWithConfig(config_);
+  YGNodeSetMeasureFunc(text, measureText);
+  YGNodeInsertChild(row, text, 0);
+
+  YGNodeCalculateLayout(root, 65.0f, 346.0f, YGDirectionLTR);
+  EXPECT_FLOAT_EQ(56.0f, YGNodeLayoutGetWidth(text));
+  EXPECT_FLOAT_EQ(20.0f, YGNodeLayoutGetHeight(text));
+
+  YGNodeCalculateLayout(root, 255.0f, 346.0f, YGDirectionLTR);
+  EXPECT_FLOAT_EQ(56.0f, YGNodeLayoutGetWidth(text));
+  EXPECT_FLOAT_EQ(20.0f, YGNodeLayoutGetHeight(text));
+
+  YGNodeFreeRecursive(root);
 }
 
 } // namespace facebook::yoga

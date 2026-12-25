@@ -21,7 +21,8 @@ static bool isCompatibleSize(
     const float lastAvailableSize,
     const float lastComputedSize,
     const float margin,
-    const float pointScaleFactor) {
+    const float pointScaleFactor,
+    const bool rejectOverflowedFitContent) {
   if (sizeMode == lastSizeMode) {
     // Keep rounding for extreme constraints whose rounded values could overflow
     if (availableSize == lastAvailableSize &&
@@ -42,6 +43,15 @@ static bool isCompatibleSize(
 
   const float size = availableSize - margin;
   if (sizeMode == SizingMode::StretchFit) {
+    if (rejectOverflowedFitContent && lastSizeMode == SizingMode::FitContent) {
+      // A FitContent width that overflowed its AtMost limit may have wrapped
+      // text to that narrower limit, so don't reuse it as an exact match.
+      const float lastSize = lastAvailableSize - margin;
+      if (lastComputedSize > lastSize &&
+          !yoga::inexactEquals(lastComputedSize, lastSize)) {
+        return false;
+      }
+    }
     return yoga::inexactEquals(size, lastComputedSize);
   }
 
@@ -81,7 +91,8 @@ bool canUseCachedMeasurement(
              lastAvailableWidth,
              lastComputedWidth,
              marginRow,
-             pointScaleFactor) &&
+             pointScaleFactor,
+             /*rejectOverflowedFitContent=*/true) &&
       isCompatibleSize(
              heightMode,
              availableHeight,
@@ -89,7 +100,8 @@ bool canUseCachedMeasurement(
              lastAvailableHeight,
              lastComputedHeight,
              marginColumn,
-             pointScaleFactor);
+             pointScaleFactor,
+             /*rejectOverflowedFitContent=*/false);
 }
 
 } // namespace facebook::yoga
